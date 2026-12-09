@@ -166,10 +166,6 @@ export function SlipWorkspace() {
     return evaluateSlip({ fields, confidence, imageFlags });
   }, [fields, confidence, imageFlags]);
 
-  function updateFields(patch: Partial<SlipFields>) {
-    setFields((current) => (current ? { ...current, ...patch } : current));
-  }
-
   function clearHistory() {
     clearSeenSlips();
     setDuplicate(null);
@@ -236,7 +232,7 @@ export function SlipWorkspace() {
               <span lang="en">Extracted data</span>{" "}
               <span className="normal-case">(ข้อมูลจากสลิป)</span>
             </h2>
-            <SlipForm fields={fields} onChange={updateFields} disabled={busy} />
+            <SlipForm fields={fields} />
           </section>
         </>
       ) : null}

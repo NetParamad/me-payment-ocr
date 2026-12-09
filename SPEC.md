@@ -19,7 +19,7 @@ Thai payment-slip reader that extracts slip fields, scores how trustworthy the s
 | 11 | UI = reference style; single accent color only on verdict badges. |
 | 12 | Next.js App Router, TS strict, Tailwind v4, shadcn, pnpm, Zod, Vitest, Playwright. |
 | 13 | Any Thai bank slip; `bank` is a free string, not an enum. |
-| 14 | Extracted fields are editable; verdict recomputes on edit. |
+| 14 | Extracted fields are read-only; the verdict is computed from the OCR result and does not change after extraction. |
 | 15 | `/api/ocr` is rate limited per IP (sliding window, default 10 requests/minute) and returns 429 with `Retry-After`. |
 | 16 | One slip per upload. |
 
@@ -34,7 +34,7 @@ src/
   components/
     slip/slip-workspace.tsx  orchestrates upload -> OCR -> form -> verdict
     slip/slip-dropzone.tsx   file input + drag + paste
-    slip/slip-form.tsx       editable fields
+    slip/slip-form.tsx       read-only extracted fields
     slip/verdict-panel.tsx   score, badge, reasons
     theme-toggle.tsx
   lib/

@@ -25,9 +25,9 @@
 
 ## Overview
 
-**Payment OCR** reads Thai bank and PromptPay transfer slips. Drop in a slip image (or paste it from the clipboard) and a server-side Next.js route handler sends it to Google Gemini vision (or a mock provider when no key is configured), which extracts eight fields: amount, date/time, sender, receiver, account or PromptPay ID, reference number, bank, and status. Missing or unreadable values come back as `null` rather than an error, and every field stays editable so a bad OCR read can be corrected.
+**Payment OCR** reads Thai bank and PromptPay transfer slips. Drop in a slip image (or paste it from the clipboard) and a server-side Next.js route handler sends it to Google Gemini vision (or a mock provider when no key is configured), which extracts eight fields: amount, date/time, sender, receiver, account or PromptPay ID, reference number, bank, and status. Missing or unreadable values come back as `null` rather than an error, and the extracted fields are shown read-only for review.
 
-Next to the fields, the app shows a **0–100 trust score**. It starts at 100 and subtracts points for checks that fail — amount range, date plausibility, reference format, transaction status, sender/receiver consistency, OCR confidence, and image quality. The score maps to one of three badges: **ปกติ** (≥ 80), **น่าสงสัย** (40–79), or **ผิดปกติ** (< 40), with the failed checks listed as reasons. Editing a field recomputes the score immediately.
+Next to the fields, the app shows a **0–100 trust score**. It starts at 100 and subtracts points for checks that fail — amount range, date plausibility, reference format, transaction status, sender/receiver consistency, OCR confidence, and image quality. The score maps to one of three badges: **ปกติ** (≥ 80), **น่าสงสัย** (40–79), or **ผิดปกติ** (< 40), with the failed checks listed as reasons. The score is computed when OCR finishes and is tied to that result.
 
 Duplicate detection is deliberately local. The app hashes the original image bytes with SHA-256 and keeps the hashes in `localStorage` (up to 100 entries). Uploading the exact same image again shows a warning with the first-seen timestamp; a **clear history** control resets the index. There is no auth and no database — the extracted data lives only in the current page.
 
@@ -39,7 +39,7 @@ The interface borrows the visual language of [Half & Half | PromptPay](https://t
 - **Server-side OCR** — the Next.js route handler calls Gemini vision; `GEMINI_API_KEY` never reaches the browser.
 - **Mock provider** — with no key (or `OCR_PROVIDER=mock`) the app returns fixed sample data and labels it as mock.
 - **Eight structured fields** — amount, datetime, sender, receiver, account/PromptPay ID, reference, bank, status; absent values become `null`.
-- **Editable extraction** — correct any field and the verdict recalculates on the spot.
+- **Read-only extraction** — extracted values are displayed for review; the verdict is computed from the OCR result.
 - **Weighted trust score** — 0–100 heuristic with per-check reasons, three severity buckets, and a permanent “not a bank confirmation” disclaimer.
 - **Duplicate warning** — SHA-256 of image bytes in `localStorage`, capped at 100 entries, with a clear-history control.
 - **Client-side image optimisation** — downscales to at most 1600 px and re-encodes as JPEG (quality 0.85) before upload; small images pass through untouched.
@@ -81,7 +81,7 @@ me-payment-ocr/
 │   │   ├── slip/
 │   │   │   ├── slip-workspace.tsx  # upload -> OCR -> form -> verdict orchestration
 │   │   │   ├── slip-dropzone.tsx   # click / drag / paste upload + preview
-│   │   │   ├── slip-form.tsx       # editable extracted fields
+│   │   │   ├── slip-form.tsx       # read-only extracted fields
 │   │   │   └── verdict-panel.tsx   # score, badge, reasons, warnings, duplicate
 │   │   ├── ui/                     # shadcn/ui primitives
 │   │   ├── grid-background.tsx
@@ -103,7 +103,7 @@ me-payment-ocr/
 │       └── utils.ts
 ├── e2e/
 │   ├── fixtures/slip.png           # synthetic slip used by Playwright
-│   └── slip.spec.ts                # happy path: OCR, edit, duplicate
+│   └── slip.spec.ts                # happy path: OCR, read-only fields, duplicate
 ├── scripts/make-fixture.mjs        # regenerates the e2e fixture
 ├── .github/workflows/ci.yml        # typecheck + lint + test + build
 ├── SPEC.md                         # v1 decisions, architecture, contract
@@ -161,7 +161,7 @@ All variables are server-side. The browser never receives a key.
 1. **Upload a slip** — click the dropzone, drag an image onto it, or paste an image from the clipboard.
 2. **Wait for OCR** — the request goes to `/api/ocr`; the extracted fields appear when it finishes.
 3. **Review the verdict** — check the score, badge, and any failed checks. The disclaimer reminds you this is not a bank confirmation.
-4. **Correct anything** — every field is editable; the verdict recalculates as you type.
+4. **Review the fields** — extracted values are read-only; if something is missing or unclear, upload a clearer image.
 5. **Watch for duplicates** — the same image bytes seen before in this browser trigger a warning. Use **clear history** to reset the local index.
 6. **Without a key** — the mock provider returns fixed sample data; the panel labels it as mock.
 

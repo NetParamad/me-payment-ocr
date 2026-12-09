@@ -23,10 +23,9 @@ test("reads a slip, shows a verdict, and flags the same image twice", async ({
     await expect(page.getByText("ไม่ใช่การยืนยันจากธนาคาร")).toBeVisible();
   });
 
-  await test.step("editing a field recomputes the verdict", async () => {
-    await page.getByLabel("จำนวนเงิน (บาท)").fill("0");
-    await page.getByLabel("เลขที่อ้างอิง").fill("");
-    await expect(page.getByText("น่าสงสัย", { exact: true })).toBeVisible();
+  await test.step("extracted fields are read-only", async () => {
+    await expect(page.getByLabel("จำนวนเงิน (บาท)")).not.toBeEditable();
+    await expect(page.getByLabel("เลขที่อ้างอิง")).not.toBeEditable();
   });
 
   await test.step("upload the same image again", async () => {
